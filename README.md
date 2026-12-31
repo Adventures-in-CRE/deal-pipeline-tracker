@@ -63,10 +63,14 @@ Keep passwords, keys and tokens out of the repo. The scripts read them from `~/.
 
 ## Before you use it for real deals
 
-This is shared as is. It has automated tests, but it has not had an independent security review. Known gaps:
+This is shared as is, with no warranty. It has automated tests, but it has not had an independent security review. Known gaps:
 
 - Database backups sit on the same server, apart from the weekly server image.
 - The health check writes to a log and alerts nobody.
 - Typing words into a price replaces the number. You get a warning, and the old price stays in history.
 
 [docs/SPEC.md](docs/SPEC.md) holds the full rules and the expected result for every sample deal.
+
+## License
+
+[MIT](LICENSE). Use it, change it and share it; keep the copyright notice.
