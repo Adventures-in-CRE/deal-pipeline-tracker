@@ -1,0 +1,23 @@
+# Added on top of compose.yaml for the private test copy. Reached only through SSH.
+# "access" stands in for Cloudflare Access. The app itself runs its production code, with no test mode.
+services:
+  db: { restart: "no" }
+  api: &app
+    restart: "no"
+    environment: { NODE_EXTRA_CA_CERTS: /tls/cert.pem }
+    volumes: ["${ENV_DIR}/tls/cert.pem:/tls/cert.pem:ro"]
+  mcp: *app
+  access:
+    image: deal-pipeline-test-access
+    build: ./test-access
+    command: [node, sim.mjs]
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    volumes: ["${ENV_DIR}/tls:/tls:ro"]
+    ports: ["127.0.0.1:4000-4005:4000-4005"]
+    networks:
+      edge_api: { aliases: [access.test] }
+      edge_mcp: { aliases: [access.test] }

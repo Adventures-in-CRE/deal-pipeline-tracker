@@ -1,0 +1,48 @@
+name: check
+on:
+  pull_request:
+    paths-ignore: ["**/*.md"]
+  push:
+    branches: [main]
+    paths-ignore: ["**/*.md"]
+permissions:
+  contents: read
+# A newer push cancels the older run, which keeps minutes down.
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17-bookworm
+        env:
+          POSTGRES_PASSWORD: ci-only
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      TEST_DATABASE_ADMIN_URL: postgresql://postgres:ci-only@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check infra scripts
+        run: if [ -d infra ]; then find infra -name '*.sh' -print0 | xargs -0 shellcheck -S warning; fi
+      # Until the workspace exists there is nothing to install or test.
+      - id: app
+        run: if [ -f pnpm-lock.yaml ]; then echo "ready=true" >> "$GITHUB_OUTPUT"; else echo "::notice::No workspace yet, app checks skipped"; fi
+      - if: steps.app.outputs.ready == 'true'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - if: steps.app.outputs.ready == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - if: steps.app.outputs.ready == 'true'
+        run: pnpm install --frozen-lockfile
+      - if: steps.app.outputs.ready == 'true'
+        run: pnpm typecheck
+      - if: steps.app.outputs.ready == 'true'
+        run: pnpm test

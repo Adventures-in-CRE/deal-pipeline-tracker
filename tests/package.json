@@ -1,0 +1,13 @@
+{
+  "name": "deal-pipeline-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "selftest": "node selftest.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "jose": "6.3.1",
+    "pg": "8.23.1"
+  }
+}
